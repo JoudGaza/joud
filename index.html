@@ -851,6 +851,14 @@ const WALLETS = { // verified checksums, Dec 2026
   helpers: '0x5a82400fE444320ABa4482eA40f2AB3fEAF2D73F', // separate, EVM only
 };
 const NETNAMES = { tron: ['TRON (TRC-20)', 'ترون (TRC-20)'], bsc: ['BNB Smart Chain (BEP-20)', 'BNB Smart Chain (BEP-20)'], eth: ['Ethereum (ERC-20)', 'إيثريوم (ERC-20)'], sol: ['Solana', 'سولانا'], polygon: ['Polygon', 'Polygon'], arb: ['Arbitrum One', 'Arbitrum One'], base: ['Base', 'Base'], op: ['Optimism', 'Optimism'], btc: ['Bitcoin', 'بيتكوين'] };
+// Card on-ramps: donor pays by card, USDT lands in our wallet. Transak needs a free partner apiKey; its button stays hidden until one is set.
+const TRANSAK_KEY = '';
+function cardLinks(H, amt) {
+  const a = H ? WALLETS.helpers : WALLETS.tron, n = H ? 'polygon' : 'tron', usd = amt && amt >= 20 ? amt : 30;
+  const mp = 'https://buy.moonpay.com/?' + new URLSearchParams({ currencyCode: H ? 'usdt_polygon' : 'usdt_trx', walletAddress: a, baseCurrencyCode: 'usd', baseCurrencyAmount: usd });
+  const tk = TRANSAK_KEY ? 'https://global.transak.com/?' + new URLSearchParams({ apiKey: TRANSAK_KEY, cryptoCurrencyCode: 'USDT', network: n, walletAddress: a, disableWalletAddressForm: 'true', fiatCurrency: 'USD', defaultFiatAmount: usd }) : '';
+  return { mp, tk };
+}
 const walletFor = (net, helpers) => helpers ? WALLETS.helpers : net === 'tron' ? WALLETS.tron : net === 'sol' ? WALLETS.sol : net === 'btc' ? WALLETS.btc : WALLETS.evm;
 const EVMNETS = ['bsc', 'eth', 'polygon', 'arb', 'base', 'op'];
 const COINS = [
@@ -1055,6 +1063,7 @@ function mountWidget(root) {
   <div class="blk"><p class="step"><i>3</i>${both('What are you sending?', 'ماذا سترسل؟')}</p><div class="coins" data-g="coin">${COINS.map((k) => `<button type="button" class="coin" data-v="${k.id}"><i style="--c:${k.c}">${k.id[0]}</i><b>${k.id}</b><small>${both(k.en, k.ar)}</small></button>`).join('')}</div>
     <div class="netpick"><label><span class="nl"></span><select class="nsel" aria-label="Network"></select></label><p class="nhelp"></p></div>
     <div class="pay"><div class="qr" aria-hidden="true"></div><div class="addr"></div></div></div>
+  <div class="blk card"><p class="step"><i>$</i>${both('No crypto? Pay by card', 'لا تملك عملات رقمية؟ ادفع بالبطاقة')}</p><p class="after">${both('No wallet? Pay with a card and it lands in our address in a few minutes. Already have crypto? Send it to the address above.', 'لا تملك محفظة؟ ادفع بالبطاقة ويصل المبلغ إلى عنواننا خلال دقائق. لديك عملات رقمية؟ أرسلها إلى العنوان أعلاه.')}</p><div class="row" style="margin-top:12px"><a class="btn gold cmp" target="_blank" rel="noopener" style="height:42px;font-size:14px">${both('Pay by card · MoonPay', 'ادفع بالبطاقة · MoonPay')}</a><a class="btn ghost ctk" target="_blank" rel="noopener" style="height:42px;font-size:14px">${both('Pay by card · Transak', 'ادفع بالبطاقة · Transak')}</a></div><p class="after" style="font-size:12px;margin-top:10px">${both('The card provider may ask for ID and charges its own fee. Your gift arrives as USDT.', 'قد يطلب مزوّد البطاقة إثبات الهوية ويأخذ رسومه. يصل عطاؤك على شكل USDT.')}</p></div>
   <div class="blk"><div class="helpers"><button type="button" class="hbtn" data-helpers>${both('Help the helpers', 'ساعد المساعدين')}</button><span>${both('Kept apart from your gift. Only if you want to cover our fuel, phone data and transport, so nothing is ever taken from the families.', 'منفصلٌ تمامًا عن عطائك. فقط إن أردت أن تغطّي وقودنا واتصالاتنا وتنقّلنا، حتى لا يُؤخذ شيءٌ من الأسر أبدًا.')}</span></div></div>
   <div class="blk"><p class="after">${both('After sending, email us the amount and your intention (zakat, sadaqah…). If you wish, add the name of someone you are giving on behalf of, and we will make du\'a for them.', 'بعد الإرسال، راسلنا بالبريد بالمبلغ ونيّتك (زكاة، صدقة…). وإن شئت، أضِف اسم من تتصدّق عنه، وندعو له.')}</p><div class="row" style="margin-top:12px"><button type="button" class="btn gold" data-sent style="height:42px;font-size:14px">${both('I\'ve sent it', 'أرسلتُه')}</button><a class="btn ghost" data-mail style="height:42px;font-size:14px">${both('Email us', 'راسلنا بالبريد')}</a></div></div>`;
   root.addEventListener('click', (e) => {
@@ -1093,6 +1102,7 @@ function renderWidget(root, keepInput) {
     $('.nhelp', root).innerHTML = both('Pick the same network your wallet or exchange shows on its send or withdraw screen.', 'اختر الشبكة نفسها التي تظهر في محفظتك أو منصّتك عند الإرسال أو السحب.');
     $('.netpick', root).hidden = nets.length < 2;
   }
+  const cl = cardLinks(H, state.amount); $('.cmp', root).href = cl.mp; const ctk = $('.ctk', root); ctk.style.display = cl.tk ? '' : 'none'; if (cl.tk) ctk.href = cl.tk;
   const tok = state.token;
   const address = walletFor(state.net, H), netName = NETNAMES[state.net];
   const addr = $('.addr', root), qr = $('.qr', root);
